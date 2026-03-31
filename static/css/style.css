@@ -1,0 +1,225 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ======================================================
+   BASE RESET
+   ====================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    height: 100%;
+    overflow: hidden;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    /* Use dvh so mobile browser chrome doesn't mess up viewport */
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+}
+
+/* ======================================================
+   SCROLLBAR
+   ====================================================== */
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+/* ======================================================
+   GLASSMORPHISM
+   ====================================================== */
+.glass {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ======================================================
+   CHAT BUBBLES
+   ====================================================== */
+.chat-bubble-user {
+    background-color: #3b82f6;
+    color: white;
+    border-bottom-right-radius: 4px;
+}
+
+.chat-bubble-ai {
+    background-color: #1e293b;
+    color: #f3f4f6;
+    border-bottom-left-radius: 4px;
+    border: 1px solid #334155;
+}
+
+/* ======================================================
+   LOADING DOTS
+   ====================================================== */
+.loading-dots div {
+    width: 6px;
+    height: 6px;
+    background: #9ca3af;
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+.loading-dots div:nth-child(1) { animation-delay: -0.32s; }
+.loading-dots div:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); }
+    40% { transform: scale(1.0); }
+}
+
+/* ======================================================
+   DROPDOWN MENU
+   ====================================================== */
+.menu-dropdown {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 50;
+    min-width: 140px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+.menu-dropdown.show {
+    display: block;
+    animation: fade-in 0.15s ease-out;
+}
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ======================================================
+   IMAGE PREVIEW
+   ====================================================== */
+.chat-image {
+    max-width: 280px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+/* ======================================================
+   SIDEBAR TRANSITION (used in both desktop & mobile)
+   ====================================================== */
+.sidebar-transition {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ======================================================
+   MAIN LAYOUT — DESKTOP (md+)
+   The body is flex-row; sidebar is fixed-width, main fills rest.
+   ====================================================== */
+
+/* Nothing extra needed on desktop — Tailwind handles it */
+
+/* ======================================================
+   FOOTER / INPUT BAR
+   Fixed at the bottom of the *main* area, floating style.
+   ====================================================== */
+#chatFooter {
+    position: fixed;
+    /* On desktop: left edge = sidebar width (18rem = w-72) */
+    left: 18rem;
+    right: 0;
+    bottom: 0;
+    z-index: 200;
+    padding: 12px 24px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, #0b1120 60%, transparent);
+}
+
+/* Inner floating card */
+.chat-input-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+}
+
+.chat-input-inner {
+    display: flex;
+    align-items: flex-end;
+    padding: 6px 8px;
+    gap: 4px;
+}
+
+/* ======================================================
+   MESSAGES AREA — must leave room for floating footer
+   ====================================================== */
+#chatMessages {
+    /* Extra padding at bottom so last message isn't hidden by footer */
+    padding-bottom: 120px !important;
+}
+
+/* ======================================================
+   MOBILE  (≤ 768px)
+   Sidebar hides off-screen; footer spans full width.
+   ====================================================== */
+@media (max-width: 768px) {
+    /* Sidebar off-screen by default — shown via JS toggle */
+    #sidebar {
+        position: fixed;
+        top: 0;
+        left: -100%;
+        height: 100dvh;
+        width: 280px;
+        z-index: 400;                     /* above backdrop (350) */
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        background: #0f172a;
+    }
+
+    /* .show class added by JS to show sidebar */
+    #sidebar.show {
+        left: 0;
+        box-shadow: 8px 0 40px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Backdrop */
+    #sidebarBackdrop.show {
+        display: block !important;
+        opacity: 1 !important;
+    }
+
+    /* Footer spans full width on mobile */
+    #chatFooter {
+        left: 0;
+        padding: 10px 12px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* More room for messages on small screens */
+    #chatMessages {
+        padding-bottom: 140px !important;
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .chat-bubble-user, .chat-bubble-ai {
+        font-size: 0.95rem;
+    }
+
+    /* Slightly more compact input on mobile */
+    .chat-input-wrapper {
+        border-radius: 16px;
+    }
+    
+    textarea:focus, input:focus {
+        outline: none !important;
+        box-shadow: none !important;
+    }
+}

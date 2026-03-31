@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>AI Chatbot - ChatGPT Clone</title>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        /* Ensure chatMessages flex layout for proper stacking */
+        #chatMessages {
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<!-- body: full-height, no overflow, flex-row for sidebar + main -->
+<body class="bg-[#0b1120] text-slate-200 flex overflow-hidden" style="height:100dvh">
+
+    <!-- ==================== SIDEBAR BACKDROP (Mobile) ==================== -->
+    <div id="sidebarBackdrop"
+         onclick="toggleSidebar()"
+         class="fixed inset-0 bg-black/50 backdrop-blur-sm z-30 hidden transition-opacity duration-300 opacity-0">
+    </div>
+
+    <!-- ==================== SIDEBAR ==================== -->
+    <aside id="sidebar"
+           class="sidebar-transition w-72 shrink-0 flex flex-col bg-[#0f172a] border-r border-slate-800
+                  md:relative md:translate-x-0">
+
+        <!-- New Chat Button -->
+        <div class="p-4">
+            <button id="newChatBtn"
+                    class="w-full flex items-center justify-between py-3 px-4 bg-blue-600 hover:bg-blue-500
+                           text-white rounded-xl transition-all shadow-lg shadow-blue-900/20 active:scale-95 group">
+                <span class="font-semibold text-sm">New Chat</span>
+                <svg class="h-5 w-5 opacity-80 group-hover:opacity-100 transition-opacity"
+                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Chat List -->
+        <div id="chatList" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 custom-scrollbar">
+            <!-- Injected by JS -->
+        </div>
+
+        <!-- User Info + Logout -->
+        <div class="p-4 border-t border-slate-800 space-y-2">
+            <div class="flex items-center space-x-3 p-3 rounded-xl bg-slate-800/50">
+                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-xs font-bold ring-2 ring-blue-500/20">
+                    {{ user.email[0].upper() }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-medium truncate text-slate-400">Logged in as</p>
+                    <p class="text-sm font-semibold truncate">{{ user.email }}</p>
+                </div>
+            </div>
+            <a href="/logout"
+               class="flex items-center space-x-3 p-3 rounded-xl hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-colors group">
+                <svg class="h-5 w-5 group-hover:translate-x-1 transition-transform"
+                     fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                <span class="text-sm font-medium">Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-[#0b1120]" style="min-width:0">
+
+        <!-- Mobile / Desktop Header -->
+        <header class="shrink-0 px-4 py-3 border-b border-slate-800/60 flex items-center justify-between
+                       bg-[#0b1120]/80 backdrop-blur-md sticky top-0 z-10">
+            <div class="flex items-center gap-3">
+                <!-- Hamburger — only on mobile -->
+                <button onclick="toggleSidebar()"
+                        class="md:hidden p-2 -ml-2 text-slate-400 hover:text-white transition-colors">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <h1 class="font-bold text-lg hidden sm:block">AI Chatbot</h1>
+                </div>
+            </div>
+            <!-- Profile Button + Dropdown (header right side) -->
+            <div id="profileMenuContainer" class="relative" style="z-index: 2000;">
+                <button id="profileBtn"
+                        onclick="toggleProfileMenu()"
+                        class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center
+                               text-[11px] font-bold text-blue-400 hover:border-blue-500/50 hover:bg-slate-700
+                               transition-all cursor-pointer focus:outline-none active:scale-90">
+                    {{ user.email[0].upper() }}
+                </button>
+
+                <!-- Dropdown -->
+                <div id="profileMenu"
+                     class="profile-menu absolute right-0 mt-2 w-56 bg-[#1e293b] border border-slate-700
+                            rounded-xl shadow-2xl overflow-hidden"
+                     style="display:none; top:100%; z-index:3000;">
+                    <!-- User info -->
+                    <div class="px-4 py-3 border-b border-slate-700">
+                        <p class="text-xs text-slate-400 mb-0.5">Signed in as</p>
+                        <p class="text-sm font-semibold truncate">{{ user.email }}</p>
+                    </div>
+                    <!-- Menu Items -->
+                    <a href="/logout"
+                       class="flex items-center gap-3 px-4 py-3 text-sm text-slate-400 hover:text-red-400
+                              hover:bg-red-500/10 transition-colors">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- ========== SCROLLABLE MESSAGES AREA ========== -->
+        <div class="flex-1 overflow-hidden flex flex-col relative">
+
+            <!-- Welcome Screen -->
+            <div id="welcomeScreen"
+                 class="absolute inset-0 flex flex-col items-center justify-center p-8 space-y-6 text-center
+                        animate-in fade-in duration-700"
+                 style="padding-bottom: 120px;">
+                <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center shadow-2xl
+                            shadow-blue-500/20 transform rotate-3">
+                    <svg class="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-3xl font-bold">How can I help you today?</h2>
+                    <p class="text-slate-400 max-w-sm mx-auto">I'm your AI assistant. Ask me anything, or pick a suggestion below.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl w-full pt-4">
+                    <button onclick="quickMessage('Summarize the latest tech news')"
+                            class="p-4 bg-slate-800/40 hover:bg-slate-800 border border-slate-700/50 rounded-xl
+                                   text-left transition-all hover:scale-[1.02] text-sm">
+                        Summarize tech news
+                    </button>
+                    <button onclick="quickMessage('Help me write a professional email')"
+                            class="p-4 bg-slate-800/40 hover:bg-slate-800 border border-slate-700/50 rounded-xl
+                                   text-left transition-all hover:scale-[1.02] text-sm">
+                        Write a professional email
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chatMessages"
+                 class="hidden flex-1 overflow-y-auto px-4 py-8 md:px-8 custom-scrollbar">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+
+        <!-- ========== FIXED FLOATING FOOTER / INPUT BAR ========== -->
+        <div id="chatFooter">
+
+            <!-- Image Preview (above the input box) -->
+            <div id="imagePreview" class="mb-2 relative group hidden">
+                <div class="chat-input-wrapper" style="padding:8px">
+                    <img src="" id="previewImg" class="rounded-xl border border-slate-700 h-24 w-24 object-cover">
+                    <button onclick="removeImage()"
+                            class="absolute -top-2 -right-2 bg-slate-800 text-white rounded-full p-1
+                                   shadow-lg border border-slate-700 hover:bg-slate-700">
+                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                  d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- The actual floating input box -->
+            <div class="chat-input-wrapper">
+                <div class="chat-input-inner">
+
+                    <!-- Image Upload -->
+                    <label class="p-2 text-slate-400 hover:text-blue-400 cursor-pointer transition-colors shrink-0">
+                        <input type="file" id="imageInput" class="hidden" accept="image/*">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </label>
+
+                    <!-- Text Input -->
+                    <textarea id="messageInput" rows="1"
+                              class="flex-1 bg-transparent border-0 focus:ring-0 text-slate-200
+                                     placeholder-slate-500 py-3 px-2 resize-none max-h-40
+                                     custom-scrollbar text-base leading-relaxed"
+                              placeholder="Type a message..."></textarea>
+
+                    <!-- Send Button -->
+                    <button id="sendBtn"
+                            class="shrink-0 ml-1 p-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl
+                                   transition-all shadow-lg active:scale-90">
+                        <svg class="h-5 w-5 rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                  d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <p class="text-[10px] text-slate-600 text-center mt-2 uppercase tracking-widest font-medium">
+                AI Assistant &middot; Powered by Groq
+            </p>
+        </div>
+
+    </main>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        function quickMessage(text) {
+            document.getElementById('messageInput').value = text;
+            sendMessage();
+        }
+
+        // ── Profile dropdown ──────────────────────────────────────
+        function toggleProfileMenu() {
+            const menu = document.getElementById('profileMenu');
+            const isVisible = menu.style.display === 'block';
+            menu.style.display = isVisible ? 'none' : 'block';
+        }
+
+        // Close profile dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            const container = document.getElementById('profileMenuContainer');
+            if (container && !container.contains(e.target)) {
+                const menu = document.getElementById('profileMenu');
+                if (menu) menu.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
